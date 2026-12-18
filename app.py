@@ -24,18 +24,11 @@ templates = Jinja2Templates(directory="templates")
 
 # Initialize connection to redis
 app.add_middleware(SessionMiddleware, secret_key=os.getenv('SESSION_KEY'))
-REDIS_URL = os.getenv("REDIS_URL")
+REDIS_URL = os.getenv("REDIS_URL") or os.getenv("KV_URL")
 if REDIS_URL is None:
     raise ValueError("REDIS_URL is not set")
-url = urlparse(REDIS_URL)
-pool = redis.ConnectionPool(
-    host=url.hostname,
-    port=url.port,
-    password=url.password,
-    db=0,
-)
-
-r = redis.Redis(connection_pool=pool)
+# from_url handles both redis:// (Railway) and rediss:// with TLS (Upstash on Vercel).
+r = redis.Redis.from_url(REDIS_URL)
 
 
 # The text will be broken up into chunks of 2000 characters.
